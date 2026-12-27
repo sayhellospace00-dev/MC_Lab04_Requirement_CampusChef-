@@ -1,8 +1,9 @@
-import { ActivityIndicator, FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AppButton } from "@/components/AppButton";
 import { EmptyState } from "@/components/EmptyState";
 import { theme } from "@/constants/theme";
-import { RecipeCard } from "./components/RecipeCard"; 
+import { RecipeCard } from "./components/RecipeCard";
+import { RecipeSkeleton } from "./components/RecipeSkeleton";
 import { useRecipes } from "./hooks/useRecipes";
 
 const MIN_CARD_WIDTH = 180; 
@@ -10,49 +11,53 @@ const MAX_LIST_WIDTH = 1200;
 
 export function RecipeListScreen() {
   const { width } = useWindowDimensions()
-  const { items, total, status, error, retry } = useRecipes();
- 
-  if (status === "loading") {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text style={styles.muted}>Đang tải công thức...</Text>
-      </View>
-    );
-  }
- 
-  if (status === "error") {
-    return (
-      <View style={styles.center}>
-        <EmptyState
-          icon="📡"
-          title="Không tải được"
-          message={error ?? undefined}
-          action={<AppButton title="Thử lại" onPress={retry} />}
-        />
-      </View>
-    );
-  }
+  const { items, total, status, error, isRefreshing, retry, refresh } = useRecipes(); 
 
   const gap = theme.spacing.md;
   const contentWidth = Math.min(width, MAX_LIST_WIDTH) - theme.spacing.lg * 2;
   const numColumns = Math.max(2, Math.floor((contentWidth + gap) / (MIN_CARD_WIDTH + gap)));
-  const cardWidth = (contentWidth - gap * (numColumns - 1)) / numColumns;
- 
+  const cardWidth = (contentWidth - gap * (numColumns - 1)) / numColumns;  
+  
+  // Nội dung khi mảng data rỗng: XÉT ĐANG TẢI TRƯỚC, rồi mới tới lỗi và rỗng thật
+  function renderEmpty() {
+    if (status === "loading") return <RecipeSkeleton cardWidth={cardWidth} />;
+    if (status === "error") {
+      return (
+        <EmptyState
+          icon="📡"
+          title="Không tải được công thức"
+          message={error ?? undefined}
+          action={<AppButton title="Thử lại" onPress={retry} />}
+        />
+      );
+    }
+    return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
+  }
+
   return (
     <FlatList
+      key={numColumns}
       style={styles.screen}
       contentContainerStyle={styles.list}
-      data={items} // mảng dữ liệu
-      keyExtractor={(item) => String(item.id)} // key ổn định, duy nhất
+      data={status === "success" ? items : []}
+      keyExtractor={(item) => String(item.id)}
       numColumns={2} // lưới 2 cột
       columnWrapperStyle={styles.column}
       renderItem={({ item }) => <RecipeCard recipe={item} />}
+      // Header cuộn cùng danh sách, không làm mất ảo hóa
       ListHeaderComponent={
-        <Text style={styles.muted}>
-          Hiển thị {items.length}/{total} công thức
-        </Text>
+        <View style={styles.header}>
+          <Text style={styles.heading}>Công thức cho sinh viên</Text>
+          {status === "success" && (
+            <Text style={styles.muted}>
+              Hiển thị {items.length}/{total} công thức · kéo xuống để làm mới
+            </Text>
+          )}
+        </View>
       }
+      ListEmptyComponent={renderEmpty()}
+      refreshing={isRefreshing} // vòng quay nhỏ ở đầu danh sách
+      onRefresh={refresh}
       initialNumToRender={8}
     />
   );
@@ -75,5 +80,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     backgroundColor: theme.colors.background,
   },
+  header: { gap: theme.spacing.xs, marginBottom: theme.spacing.md },
+  heading: { fontSize: 22, fontWeight: "800", color: theme.colors.text },
   muted: { color: theme.colors.muted },
 });

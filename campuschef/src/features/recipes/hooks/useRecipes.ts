@@ -11,10 +11,11 @@ export function useRecipes() {
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false); // cờ riêng: dữ liệu cũ vẫn hiện
   const [reloadKey, setReloadKey] = useState(0);
  
   useEffect(() => {
-    let isActive = true; // cờ: màn hình còn hiển thị hay không
+    let isActive = true;
  
     async function loadFirstPage() {
       try {
@@ -28,19 +29,28 @@ export function useRecipes() {
         setError(toMessage(e));
         setStatus("error");
       }
+      finally {
+        if (isActive) setIsRefreshing(false);
+      }
     }
  
     loadFirstPage();
     return () => {
-      isActive = false; // cleanup: bỏ qua kết quả về trễ
+      isActive = false;
     };
   }, [reloadKey]);
  
   const retry = useCallback(() => {
     setError(null);
     setStatus("loading");
-    setReloadKey((current) => current + 1); // đổi dependency -> effect chạy lại
+    setReloadKey((current) => current + 1);
+  }, []);
+
+  // Kéo để làm mới: KHÔNG đổi status về loading, danh sách cũ vẫn hiển thị
+  const refresh = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((current) => current + 1);
   }, []);
  
-  return { items, total, status, error, retry };
+  return { items, total, status, error, isRefreshing, retry, refresh };
 }
