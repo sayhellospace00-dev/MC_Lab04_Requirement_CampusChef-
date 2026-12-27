@@ -3,9 +3,11 @@ import {
   isRecipeSummary,
   type RecipeListResponse,
   type RecipeSummary,
+  type RecipeQuery,
 } from "@/types/recipe";
 
 export const PAGE_SIZE = 10;
+
 const LIST_FIELDS = [
   "id",
   "name",
@@ -16,18 +18,30 @@ const LIST_FIELDS = [
   "cookTimeMinutes",
   "caloriesPerServing",
   "rating",
-].join(",");
+]
 
 export type RecipePage = {
   items: RecipeSummary[];
   total: number;
 };
- 
-// Service: hàm có tên nghiệp vụ. Màn hình không cần biết URL hay fetch.
+
+// Mỗi kiểu truy vấn ứng với một endpoint REST
+function pathFor(query: RecipeQuery): string {
+  switch (query.kind) {
+    case "all":
+      return "/recipes?";
+    case "search":
+      return `/recipes/search?q=${encodeURIComponent(query.keyword)}&`;
+    case "mealType":
+      return query.mealType === "all" ? "/recipes?" : `/recipes/meal-type/${query.mealType}?`;
+  }
+}
+
 export const recipeService = {
-  async list(skip: number): Promise<RecipePage> {
+  async list(query: RecipeQuery, skip: number, signal?: AbortSignal): Promise<RecipePage> {
     const data = await getJson<RecipeListResponse>(
-      `/recipes?limit=${PAGE_SIZE}&skip=${skip}&select=${LIST_FIELDS}`,
+      `${pathFor(query)}limit=${PAGE_SIZE}&skip=${skip}&select=${LIST_FIELDS}`,
+      signal,
     );
     if (!Array.isArray(data.recipes)) {
       throw new Error("Dữ liệu công thức không đúng định dạng.");

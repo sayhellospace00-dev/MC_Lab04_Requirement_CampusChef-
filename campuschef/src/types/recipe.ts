@@ -41,6 +41,7 @@ export type MealType =
 
 export type SortOption = "default" | "name" | "calories" | "rating";
 
+// Discriminated union: mỗi kiểu truy vấn có đúng các trường nó cần
 export type RecipeQuery =
   | { kind: "all"; sort: SortOption }
   | { kind: "search"; keyword: string; sort: SortOption }

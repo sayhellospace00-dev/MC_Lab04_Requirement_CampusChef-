@@ -12,9 +12,9 @@ export class ApiError extends Error {
   }
 }
  
-// Generic: người gọi cho biết kiểu T mong đợi
-export async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`);
+// signal: cho phép hủy request bằng AbortController
+export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, { signal });
   if (!res.ok) {
     throw new ApiError(res.status, `HTTP ${res.status} tại ${path}`);
   }

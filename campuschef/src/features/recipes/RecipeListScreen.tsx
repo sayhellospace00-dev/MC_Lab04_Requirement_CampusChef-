@@ -1,17 +1,42 @@
+import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AppButton } from "@/components/AppButton";
 import { EmptyState } from "@/components/EmptyState";
+import { SearchBar } from "@/components/SearchBar";
 import { theme } from "@/constants/theme";
+import type { RecipeQuery } from "@/types/recipe";
 import { ListFooter } from "./components/ListFooter";
 import { RecipeCard } from "./components/RecipeCard";
 import { RecipeSkeleton } from "./components/RecipeSkeleton";
+import { useDebounce } from "./hooks/useRecipe";
 import { useRecipes } from "./hooks/useRecipes";
 
-const MIN_CARD_WIDTH = 180; 
-const MAX_LIST_WIDTH = 1200;
+const MIN_CARD_WIDTH = 180; // bề rộng tối thiểu của một thẻ
+const MAX_LIST_WIDTH = 1200; // màn hình quá rộng thì dừng ở đây
+const MIN_KEYWORD_LENGTH = 2;
 
 export function RecipeListScreen() {
-  const { width } = useWindowDimensions()
+  const { width } = useWindowDimensions(); // tự cập nhật khi đổi kích thước
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebounce(keyword.trim(), 400);
+
+  // Từ khóa đang dùng để tìm: chỉ đổi khi rỗng hoặc đủ 2 ký tự
+  const [searchTerm, setSearchTerm] = useState("");
+  const isValid =
+    debouncedKeyword.length === 0 || debouncedKeyword.length >= MIN_KEYWORD_LENGTH;
+  if (isValid && debouncedKeyword !== searchTerm) {
+    setSearchTerm(debouncedKeyword);
+  }
+
+  // useMemo: chỉ tạo query mới (và gọi API) khi searchTerm đổi
+  const query = useMemo<RecipeQuery>(
+    () =>
+      searchTerm
+        ? { kind: "search", keyword: searchTerm, sort: "default" }
+        : { kind: "all", sort: "default" },
+    [searchTerm],
+  );
+
   const {
     items,
     total,
@@ -24,13 +49,17 @@ export function RecipeListScreen() {
     retry,
     refresh,
     loadMore,
-  } = useRecipes(); 
+  } = useRecipes(query);
+
+  const isTooShort = keyword.trim().length === 1;
+  const isTyping = keyword.trim() !== debouncedKeyword;
 
   const gap = theme.spacing.md;
   const contentWidth = Math.min(width, MAX_LIST_WIDTH) - theme.spacing.lg * 2;
   const numColumns = Math.max(2, Math.floor((contentWidth + gap) / (MIN_CARD_WIDTH + gap)));
-  const cardWidth = (contentWidth - gap * (numColumns - 1)) / numColumns;  
-  
+  const cardWidth = (contentWidth - gap * (numColumns - 1)) / numColumns;
+
+  // Nội dung khi data rỗng: xét đang tải trước, rồi mới tới lỗi và rỗng thật
   function renderEmpty() {
     if (status === "loading") return <RecipeSkeleton cardWidth={cardWidth} />;
     if (status === "error") {
@@ -43,32 +72,51 @@ export function RecipeListScreen() {
         />
       );
     }
-    return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
+    if (!searchTerm) return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
+    return (
+      <EmptyState
+        icon="🔎"
+        title="Không có công thức phù hợp"
+        message={`Không tìm thấy kết quả cho "${searchTerm}".`}
+        action={<AppButton title="Xóa từ khóa" variant="outline" onPress={() => setKeyword("")} />}
+      />
+    );
   }
 
   return (
     <FlatList
-      key={numColumns}
+      key={numColumns} // đổi số cột thì phải tạo lại FlatList
       style={styles.screen}
       contentContainerStyle={styles.list}
       data={status === "success" ? items : []}
       keyExtractor={(item) => String(item.id)}
-      numColumns={2} // lưới 2 cột
-      columnWrapperStyle={styles.column}
-      renderItem={({ item }) => <RecipeCard recipe={item} />}
-      // Header cuộn cùng danh sách, không làm mất ảo hóa
+      numColumns={numColumns}
+      columnWrapperStyle={styles.column} // khoảng cách giữa các cột
+      renderItem={({ item }) => (
+        <View style={{ width: cardWidth, flexShrink: 1 }}>
+          <RecipeCard recipe={item} />
+        </View>
+      )}
+      keyboardShouldPersistTaps="handled"
+      // Truyền phần tử JSX để ô nhập không bị tạo lại
       ListHeaderComponent={
         <View style={styles.header}>
-          <Text style={styles.heading}>Công thức cho sinh viên</Text>
-          {status === "success" && (
-            <Text style={styles.muted}>
-              Hiển thị {items.length}/{total} công thức · kéo xuống để làm mới
-            </Text>
-          )}
+          <SearchBar value={keyword} onChangeText={setKeyword} placeholder="Tìm món ăn..." />
+          <Text style={styles.muted}>
+            {isTooShort
+              ? "Nhập ít nhất 2 ký tự để tìm"
+              : isTyping
+                ? "Đang chờ bạn gõ xong..."
+                : status === "success"
+                  ? `Hiển thị ${items.length}/${total} công thức`
+                  : " "}
+          </Text>
         </View>
       }
       ListEmptyComponent={renderEmpty()}
-            ListFooterComponent={
+      refreshing={isRefreshing}
+      onRefresh={refresh}
+      ListFooterComponent={
         status === "success" && items.length > 0 ? (
           <ListFooter
             isLoadingMore={isLoadingMore}
@@ -78,10 +126,8 @@ export function RecipeListScreen() {
           />
         ) : undefined
       }
-      onEndReached={loadMore} // gọi khi cuộn GẦN tới cuối
-      onEndReachedThreshold={0.5} // còn khoảng nửa màn hình
-      refreshing={isRefreshing}
-      onRefresh={refresh}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
       initialNumToRender={8}
     />
   );
@@ -104,7 +150,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     backgroundColor: theme.colors.background,
   },
-  header: { gap: theme.spacing.xs, marginBottom: theme.spacing.md },
-  heading: { fontSize: 22, fontWeight: "800", color: theme.colors.text },
+  header: { gap: theme.spacing.sm, marginBottom: theme.spacing.md },
   muted: { color: theme.colors.muted },
 });
