@@ -1,41 +1,49 @@
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppButton } from "@/components/AppButton";
+import { EmptyState } from "@/components/EmptyState";
 import { theme } from "@/constants/theme";
-import { RecipeSummary, } from "@/types/recipe";
-import { recipeService } from "@/features/recipes/services/recipeService";
+import { useRecipes } from "@/features/recipes/hooks/useRecipes";
 import { formatTime, getTotalTime, isQuickRecipe } from "@/utils/formatTime";
 
 export default function Index() {
-  const [recipes, setRecipes] = useState<RecipeSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [message, setMessage] = useState("Đang gọi API...");
+  // Màn hình chỉ lấy dữ liệu và trạng thái từ hook, không biết fetch hay URL
+  const { items, total, status, error, retry } = useRecipes();
 
-  useEffect(() => {
-    // Hàm truyền cho useEffect không được là async -> khai báo load() bên trong
-    async function load() {
-      try {
-        const page = await recipeService.list(0); // không còn URL, fetch, res.ok
-        setRecipes(page.items);
-        setTotal(page.total);
-        setMessage(`Đã tải ${page.items.length} công thức qua recipeService`);
-      } catch (e: unknown) {
-        setMessage(e instanceof Error ? e.message : "Lỗi lạ");
-      }
-    }
-    load();
-  }, []);
+  if (status === "loading") {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Text style={styles.muted}>Đang tải công thức món ăn...</Text>
+      </View>
+    );
+  }
+ 
+  if (status === "error") {
+    return (
+      <View style={styles.center}>
+        <EmptyState
+          icon="📡"
+          title="Không tải được"
+          message={error ?? undefined}
+          action={<AppButton title="Thử lại" onPress={retry} />}
+        />
+      </View>
+    );
+  }
+
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Gọi API qua service</Text>
-      <Text style={styles.muted}>{message}</Text>
-      <Text style={styles.muted}>Tổng số công thức trên server: {total}</Text>
-      {recipes.map((recipe) => (
-        // recipe có kiểu RecipeSummary: gõ recipe. là VS Code gợi ý đủ trường
+      <Text style={styles.muted}>
+        Hiển thị {items.length}/{total} sản phẩm
+      </Text>
+      {items.map((recipe) => (
         <Text key={recipe.id} style={styles.item}>
           #{recipe.id} {recipe.name} ·{" "}
-          {formatTime(getTotalTime(recipe.prepTimeMinutes, recipe.cookTimeMinutes))}
+          {recipe.cuisine} ·{" "} {recipe.difficulty}
+          {" "}· {formatTime(getTotalTime(recipe.prepTimeMinutes, recipe.cookTimeMinutes))}
           {" "}· ★ {recipe.rating}
+          {" "}· {recipe.caloriesPerServing}
           {isQuickRecipe(recipe.prepTimeMinutes, recipe.cookTimeMinutes) && " · Nhanh"}
         </Text>
       ))}
@@ -46,7 +54,13 @@ export default function Index() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { padding: theme.spacing.lg, gap: theme.spacing.sm },
-  title: { fontSize: 22, fontWeight: "800", color: theme.colors.text },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.background,
+  },
   muted: { color: theme.colors.muted },
   item: { fontSize: 16, color: theme.colors.text },
 });
