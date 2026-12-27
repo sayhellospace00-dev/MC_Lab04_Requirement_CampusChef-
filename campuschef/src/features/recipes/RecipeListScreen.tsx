@@ -2,6 +2,7 @@ import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-nat
 import { AppButton } from "@/components/AppButton";
 import { EmptyState } from "@/components/EmptyState";
 import { theme } from "@/constants/theme";
+import { ListFooter } from "./components/ListFooter";
 import { RecipeCard } from "./components/RecipeCard";
 import { RecipeSkeleton } from "./components/RecipeSkeleton";
 import { useRecipes } from "./hooks/useRecipes";
@@ -11,14 +12,25 @@ const MAX_LIST_WIDTH = 1200;
 
 export function RecipeListScreen() {
   const { width } = useWindowDimensions()
-  const { items, total, status, error, isRefreshing, retry, refresh } = useRecipes(); 
+  const {
+    items,
+    total,
+    status,
+    error,
+    isRefreshing,
+    isLoadingMore,
+    loadMoreError,
+    hasMore,
+    retry,
+    refresh,
+    loadMore,
+  } = useRecipes(); 
 
   const gap = theme.spacing.md;
   const contentWidth = Math.min(width, MAX_LIST_WIDTH) - theme.spacing.lg * 2;
   const numColumns = Math.max(2, Math.floor((contentWidth + gap) / (MIN_CARD_WIDTH + gap)));
   const cardWidth = (contentWidth - gap * (numColumns - 1)) / numColumns;  
   
-  // Nội dung khi mảng data rỗng: XÉT ĐANG TẢI TRƯỚC, rồi mới tới lỗi và rỗng thật
   function renderEmpty() {
     if (status === "loading") return <RecipeSkeleton cardWidth={cardWidth} />;
     if (status === "error") {
@@ -56,7 +68,19 @@ export function RecipeListScreen() {
         </View>
       }
       ListEmptyComponent={renderEmpty()}
-      refreshing={isRefreshing} // vòng quay nhỏ ở đầu danh sách
+            ListFooterComponent={
+        status === "success" && items.length > 0 ? (
+          <ListFooter
+            isLoadingMore={isLoadingMore}
+            hasMore={hasMore}
+            error={loadMoreError}
+            onRetry={loadMore}
+          />
+        ) : undefined
+      }
+      onEndReached={loadMore} // gọi khi cuộn GẦN tới cuối
+      onEndReachedThreshold={0.5} // còn khoảng nửa màn hình
+      refreshing={isRefreshing}
       onRefresh={refresh}
       initialNumToRender={8}
     />
