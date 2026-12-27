@@ -25,16 +25,16 @@ export function RecipeListScreen() {
 
   // Từ khóa đang dùng để tìm: chỉ đổi khi rỗng hoặc đủ 2 ký tự
   const [searchTerm, setSearchTerm] = useState("");
-  const isValid =
-    debouncedKeyword.length === 0 || debouncedKeyword.length >= MIN_KEYWORD_LENGTH;
-  if (isValid && debouncedKeyword !== searchTerm) {
-    setSearchTerm(debouncedKeyword);
-  }
-
   const [mealType, setMealType] = useState<MealType>("all");
   const [sort, setSort] = useState<SortOption>("default");
-  // Ô tìm kiếm đã trống thì bỏ từ khóa cũ ngay, không chờ debounce
-  const activeTerm = keyword.trim() ? searchTerm : "";
+
+  const trimmed = keyword.trim();
+  if (trimmed === debouncedKeyword && trimmed.length >= MIN_KEYWORD_LENGTH && trimmed !== searchTerm) {
+    setSearchTerm(trimmed);
+    setMealType("all");
+  }
+  if (!trimmed && searchTerm) setSearchTerm("");
+  const activeTerm = searchTerm;
 
   // Đang tìm kiếm thì ưu tiên từ khóa (tìm trên mọi bữa), không thì lọc theo bữa
   const query = useMemo<RecipeQuery>(() => {
@@ -89,13 +89,13 @@ export function RecipeListScreen() {
         />
       );
     }
-    if (!activeTerm) return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
+    if (!activeTerm && mealType === "all") return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
     return (
       <EmptyState
         icon="🔎"
         title="Không có công thức phù hợp"
-        message={`Không tìm thấy kết quả cho "${activeTerm}".`}
-        action={<AppButton title="Xóa từ khóa" variant="outline" onPress={() => setKeyword("")} />}
+        action={<AppButton title="Xóa bộ lọc" variant="outline"
+        onPress={() => { setKeyword(""); setMealType("all"); }} />}
       />
     );
   }
@@ -121,7 +121,7 @@ export function RecipeListScreen() {
           <SearchBar value={keyword} onChangeText={setKeyword} placeholder="Tìm món ăn..." />
           <ChipGroup
             options={MEAL_TYPES}
-            selected={activeTerm ? "all" : mealType}
+            selected={mealType}
             onSelect={selectMealType}
           />
           <View style={styles.sortRow}>

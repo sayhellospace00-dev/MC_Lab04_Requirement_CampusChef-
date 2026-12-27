@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { isAbortError, toMessage } from "@/lib/errors";
 import type { Recipe } from "@/types/recipe";
 import { recipeService } from "../services/recipeService";
+import { ApiError } from "@/lib/http";
 
 // Discriminated union: chỉ khi status là "success" mới có recipe
 export type RecipeState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "success"; recipe: Recipe };
+  | { status: "success"; recipe: Recipe }
+  | { status: "notFound" };
 
 export function useRecipe(id: number) {
   const [state, setState] = useState<RecipeState>({ status: "loading" });
@@ -19,7 +21,9 @@ export function useRecipe(id: number) {
       .get(id, controller.signal)
       .then((recipe) => setState({ status: "success", recipe }))
       .catch((e: unknown) => {
-        if (!isAbortError(e)) setState({ status: "error", message: toMessage(e) });
+        if (isAbortError(e)) return;
+        if (e instanceof ApiError && e.status === 404) setState({ status: "notFound" });
+        else setState({ status: "error", message: toMessage(e) });
       });
     return () => controller.abort(); // rời màn hình trước khi dữ liệu về -> hủy
   }, [id, reloadKey]);

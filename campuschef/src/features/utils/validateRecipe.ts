@@ -17,7 +17,7 @@ export type RecipeFormErrors = Partial<Record<keyof RecipeForm, string>>;
 const toLines = (text: string) =>
   text.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
 
-const isMinutes = (text: string) => /^\d+$/.test(text.trim());
+const inRange = (text: string, min: number, max: number) => /^\d+$/.test(text.trim()) && Number(text) >= min && Number(text) <= max;
 
 export function validateRecipe(form: RecipeForm) {
   const name = form.name.trim();
@@ -26,8 +26,8 @@ export function validateRecipe(form: RecipeForm) {
   const errors: RecipeFormErrors = {};
 
   if (name.length < 3) errors.name = "Tên món tối thiểu 3 ký tự.";
-  if (!isMinutes(form.prepTime)) errors.prepTime = "Nhập số phút.";
-  if (!isMinutes(form.cookTime)) errors.cookTime = "Nhập số phút.";
+  if (!inRange(form.prepTime, 0, 240)) errors.prepTime = "Nhập từ 0 đến 240 phút.";
+  if (!inRange(form.cookTime, 1, 480)) errors.cookTime = "Nhập từ 1 đến 480 phút.";
   if (ingredients.length < 2) errors.ingredients = "Cần ít nhất 2 nguyên liệu (mỗi dòng một).";
   if (instructions.length < 1) errors.instructions = "Cần ít nhất 1 bước làm.";
 

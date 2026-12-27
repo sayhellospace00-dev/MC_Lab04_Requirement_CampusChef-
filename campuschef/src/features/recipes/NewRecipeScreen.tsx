@@ -75,7 +75,7 @@ export function NewRecipeScreen() {
         </View>
 
         <Text style={styles.label}>Khẩu phần</Text>
-        <QuantityStepper value={form.servings} onChange={(value) => update("servings", value)} />
+        <QuantityStepper max={12} value={form.servings} onChange={(value) => update("servings", value)} />
 
         <Text style={styles.label}>Độ khó</Text>
         <ChipGroup options={DIFFICULTY_OPTIONS} selected={form.difficulty}
@@ -88,7 +88,11 @@ export function NewRecipeScreen() {
           value={form.instructions} onChangeText={(text) => update("instructions", text)}
           error={errors.instructions} />
 
-        <AppButton title={state.status === "submitting" ? "Đang gửi..." : "Gửi công thức"} onPress={submit} />
+        <AppButton 
+          title={state.status === "submitting" ? "Đang gửi..." : "Gửi công thức"} 
+          disabled={state.status === "submitting"}
+          onPress={submit}        
+        />
 
         {state.status === "success" && (
           <Text style={styles.success}>

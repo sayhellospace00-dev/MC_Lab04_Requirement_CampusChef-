@@ -15,7 +15,7 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "default", label: "Mặc định" },
   { value: "name", label: "Tên A→Z" },
   { value: "calories", label: "Ít calo" },
-  { value: "rating", label: "Đánh giá cao" },
+  { value: "rating", label: "Điểm cao" },
 ];
 
 // Tham số gắn thêm vào URL cho từng kiểu sắp xếp

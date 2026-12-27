@@ -1,3 +1,4 @@
+import { Redirect } from "expo-router";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { AppButton } from "@/components/AppButton";
 import { EmptyState } from "@/components/EmptyState";
@@ -29,6 +30,8 @@ export function RecipeDetailScreen({ id }: { id: number }) {
           />
         </View>
       );
+    case "notFound":
+      return <Redirect href="/" />;
     case "success":
       return <RecipeDetailView recipe={state.recipe} />;
   }
