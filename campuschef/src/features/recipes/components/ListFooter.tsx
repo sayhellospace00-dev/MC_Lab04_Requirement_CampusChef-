@@ -29,7 +29,7 @@ export function ListFooter({ isLoadingMore, hasMore, error, onRetry }: ListFoote
   if (!hasMore) {
     return (
       <View style={styles.box}>
-        <Text style={styles.muted}>— Đã xem hết sản phẩm —</Text>
+        <Text style={styles.muted}>— Đã xem hết công thức —</Text>
       </View>
     );
   }
