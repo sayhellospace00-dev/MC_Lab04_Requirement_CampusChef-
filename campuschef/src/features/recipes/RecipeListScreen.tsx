@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AppButton } from "@/components/AppButton";
+import { ChipGroup } from "@/components/ChipGroup";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchBar } from "@/components/SearchBar";
 import { theme } from "@/constants/theme";
-import type { RecipeQuery } from "@/types/recipe";
+import { MEAL_TYPE_OPTIONS, type MealType, type RecipeQuery } from "@/types/recipe";
 import { ListFooter } from "./components/ListFooter";
 import { RecipeCard } from "./components/RecipeCard";
 import { RecipeSkeleton } from "./components/RecipeSkeleton";
-import { useDebounce } from "./hooks/useRecipe";
+import { useDebounce } from "./hooks/useDebounce";
 import { useRecipes } from "./hooks/useRecipes";
 
 const MIN_CARD_WIDTH = 180; // bề rộng tối thiểu của một thẻ
@@ -28,14 +29,22 @@ export function RecipeListScreen() {
     setSearchTerm(debouncedKeyword);
   }
 
-  // useMemo: chỉ tạo query mới (và gọi API) khi searchTerm đổi
-  const query = useMemo<RecipeQuery>(
-    () =>
-      searchTerm
-        ? { kind: "search", keyword: searchTerm, sort: "default" }
-        : { kind: "all", sort: "default" },
-    [searchTerm],
-  );
+  const [mealType, setMealType] = useState<MealType>("all");
+  // Ô tìm kiếm đã trống thì bỏ từ khóa cũ ngay, không chờ debounce
+  const activeTerm = keyword.trim() ? searchTerm : "";
+
+  // Đang tìm kiếm thì ưu tiên từ khóa (tìm trên mọi bữa), không thì lọc theo bữa
+  const query = useMemo<RecipeQuery>(() => {
+    if (activeTerm) return { kind: "search", keyword: activeTerm, sort: "default" };
+    if (mealType !== "all") return { kind: "mealType", mealType, sort: "default" };
+    return { kind: "all", sort: "default" };
+  }, [activeTerm, mealType]);
+
+  // Bấm chip: xóa từ khóa rồi lọc theo bữa đã chọn
+  function selectMealType(value: MealType) {
+    setKeyword("");
+    setMealType(value);
+  }
 
   const {
     items,
@@ -72,12 +81,12 @@ export function RecipeListScreen() {
         />
       );
     }
-    if (!searchTerm) return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
+    if (!activeTerm) return <EmptyState icon="🍳" title="Chưa có công thức nào" />;
     return (
       <EmptyState
         icon="🔎"
         title="Không có công thức phù hợp"
-        message={`Không tìm thấy kết quả cho "${searchTerm}".`}
+        message={`Không tìm thấy kết quả cho "${activeTerm}".`}
         action={<AppButton title="Xóa từ khóa" variant="outline" onPress={() => setKeyword("")} />}
       />
     );
@@ -102,6 +111,11 @@ export function RecipeListScreen() {
       ListHeaderComponent={
         <View style={styles.header}>
           <SearchBar value={keyword} onChangeText={setKeyword} placeholder="Tìm món ăn..." />
+          <ChipGroup
+            options={MEAL_TYPE_OPTIONS}
+            selected={activeTerm ? "all" : mealType}
+            onSelect={selectMealType}
+          />
           <Text style={styles.muted}>
             {isTooShort
               ? "Nhập ít nhất 2 ký tự để tìm"
