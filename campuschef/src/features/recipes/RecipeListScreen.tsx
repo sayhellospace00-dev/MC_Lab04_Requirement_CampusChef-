@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AppButton } from "@/components/AppButton";
@@ -6,7 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { SearchBar } from "@/components/SearchBar";
 import { MEAL_TYPES, SORT_OPTIONS } from "@/constants/options";
 import { theme } from "@/constants/theme";
-import { useDebounce } from "./hooks/useDebounce"
+import { useDebounce } from "./hooks/useDebounce";
 import type { MealType, RecipeQuery, SortOption } from "@/types/recipe";
 import { ListFooter } from "./components/ListFooter";
 import { RecipeCard } from "./components/RecipeCard";
@@ -46,6 +47,11 @@ export function RecipeListScreen() {
   function selectMealType(value: MealType) {
     setKeyword("");
     setMealType(value);
+  }
+
+  // Truyền id qua route, màn hình chi tiết tự tải dữ liệu
+  function openRecipe(id: number) {
+    router.push({ pathname: "/recipe/[id]", params: { id: String(id) } });
   }
 
   const {
@@ -105,7 +111,7 @@ export function RecipeListScreen() {
       columnWrapperStyle={styles.column} // khoảng cách giữa các cột
       renderItem={({ item }) => (
         <View style={{ width: cardWidth, flexShrink: 1 }}>
-          <RecipeCard recipe={item} />
+          <RecipeCard recipe={item} onPress={openRecipe} />
         </View>
       )}
       keyboardShouldPersistTaps="handled"
@@ -154,25 +160,18 @@ export function RecipeListScreen() {
     />
   );
 }
- 
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   list: {
-  padding: theme.spacing.lg,
-  gap: theme.spacing.md,
-  width: "100%",
-  maxWidth: MAX_LIST_WIDTH,
-  alignSelf: "center",
+    padding: theme.spacing.lg,
+    gap: theme.spacing.md,
+    width: "100%",
+    maxWidth: MAX_LIST_WIDTH,
+    alignSelf: "center",
   },
   column: { gap: theme.spacing.md },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-  },
-  header: { gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  header: { gap: theme.spacing.sm },
   sortRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   sortChips: { flex: 1 },
   muted: { color: theme.colors.muted },

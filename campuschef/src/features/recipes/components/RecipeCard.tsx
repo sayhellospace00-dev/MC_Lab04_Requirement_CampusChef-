@@ -1,4 +1,4 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { DIFFICULTY_LABEL } from "@/constants/options";
 import { theme } from "@/constants/theme";
 import type { RecipeSummary } from "@/types/recipe";
@@ -6,14 +6,18 @@ import { formatTime, getTotalTime, isQuickRecipe } from "@/utils/formatTime";
 
 type RecipeCardProps = {
   recipe: RecipeSummary;
+  onPress: (id: number) => void; // báo sự kiện cho cha bằng callback
 };
 
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, onPress }: RecipeCardProps) {
   const isQuick = isQuickRecipe(recipe.prepTimeMinutes, recipe.cookTimeMinutes);
   const totalTime = getTotalTime(recipe.prepTimeMinutes, recipe.cookTimeMinutes);
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      onPress={() => onPress(recipe.id)}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
       <View>
         {/* Ảnh từ mạng: phải có kích thước, ở đây là rộng 100% và tỉ lệ vuông */}
         <Image source={{ uri: recipe.image }} style={styles.image} />
@@ -32,11 +36,12 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
         </View>
         <Text style={styles.meta}>{recipe.caloriesPerServing} kcal/phần</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.7 },
   card: {
     flex: 1,
     overflow: "hidden",

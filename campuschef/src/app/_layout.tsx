@@ -9,9 +9,14 @@ export default function RootLayout() {
         headerStyle: { backgroundColor: theme.colors.background },
         headerTintColor: theme.colors.primary,
         headerShadowVisible: false,
+        headerTitleAlign: "center",
       }}
     >
       <Stack.Screen name="index" options={{ title: "CampusChef" }} />
+      <Stack.Screen
+        name="recipe/[id]"
+        options={{ title: "Công thức", headerBackTitle: "Công thức" }}
+      />
     </Stack>
   );
 }

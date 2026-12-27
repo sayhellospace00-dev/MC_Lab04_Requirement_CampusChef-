@@ -5,21 +5,14 @@ import {
   type RecipeListResponse,
   type RecipeSummary,
   type RecipeQuery,
+  isRecipe,
+  type Recipe,
 } from "@/types/recipe";
 
 export const PAGE_SIZE = 10;
 
-const LIST_FIELDS = [
-  "id",
-  "name",
-  "image",
-  "cuisine",
-  "difficulty",
-  "prepTimeMinutes",
-  "cookTimeMinutes",
-  "caloriesPerServing",
-  "rating",
-]
+const LIST_FIELDS =
+  "id,name,image,cuisine,difficulty,prepTimeMinutes,cookTimeMinutes,caloriesPerServing,rating";
 
 export type RecipePage = {
   items: RecipeSummary[];
@@ -48,5 +41,14 @@ export const recipeService = {
       throw new Error("Dữ liệu công thức không đúng định dạng.");
     }
     return { items: data.recipes.filter(isRecipeSummary), total: data.total };
+  },
+
+  // GET /recipes/{id}
+  async get(id: number, signal?: AbortSignal): Promise<Recipe> {
+    const data = await getJson<unknown>(`/recipes/${id}`, signal);
+    if (!isRecipe(data)) {
+      throw new Error("Dữ liệu công thức không đúng định dạng.");
+    }
+    return data;
   },
 };

@@ -11,7 +11,8 @@ export interface RecipeSummary {
     caloriesPerServing: number; 
     rating: number;
 }
- 
+
+//chi tiết công thức
 export interface Recipe extends RecipeSummary {
   ingredients: string[];
   instructions: string[];
