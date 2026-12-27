@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { SearchBar } from "@/components/SearchBar";
 import { MEAL_TYPES, SORT_OPTIONS } from "@/constants/options";
 import { theme } from "@/constants/theme";
-import { useDebounce } from "./hooks/useDebounce";
+import { useDebounce } from "@/hooks/useDebounce";
 import type { MealType, RecipeQuery, SortOption } from "@/types/recipe";
 import { ListFooter } from "./components/ListFooter";
 import { RecipeCard } from "./components/RecipeCard";
