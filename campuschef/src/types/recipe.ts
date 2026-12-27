@@ -38,17 +38,6 @@ export type MealType =
   | "appetizer"
   | "beverage";
 
-export const MEAL_TYPE_OPTIONS: { value: MealType; label: string }[] = [
-  { value: "all", label: "Tất cả" },
-  { value: "breakfast", label: "Bữa sáng" },
-  { value: "lunch", label: "Bữa trưa" },
-  { value: "dinner", label: "Bữa tối" },
-  { value: "snack", label: "Ăn vặt" },
-  { value: "dessert", label: "Tráng miệng" },
-  { value: "appetizer", label: "Khai vị" },
-  { value: "beverage", label: "Đồ uống" },
-];
-
 export type SortOption = "default" | "name" | "calories" | "rating";
 
 // Discriminated union: mỗi kiểu truy vấn có đúng các trường nó cần

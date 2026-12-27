@@ -1,3 +1,4 @@
+import { SORT_PARAMS } from "@/constants/options";
 import { getJson } from "@/lib/http";
 import {
   isRecipeSummary,
@@ -40,7 +41,7 @@ function pathFor(query: RecipeQuery): string {
 export const recipeService = {
   async list(query: RecipeQuery, skip: number, signal?: AbortSignal): Promise<RecipePage> {
     const data = await getJson<RecipeListResponse>(
-      `${pathFor(query)}limit=${PAGE_SIZE}&skip=${skip}&select=${LIST_FIELDS}`,
+      `${pathFor(query)}limit=${PAGE_SIZE}&skip=${skip}&select=${LIST_FIELDS}${SORT_PARAMS[query.sort]}`,
       signal,
     );
     if (!Array.isArray(data.recipes)) {

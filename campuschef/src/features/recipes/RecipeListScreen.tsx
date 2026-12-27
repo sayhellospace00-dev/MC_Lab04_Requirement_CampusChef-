@@ -4,12 +4,13 @@ import { AppButton } from "@/components/AppButton";
 import { ChipGroup } from "@/components/ChipGroup";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchBar } from "@/components/SearchBar";
+import { MEAL_TYPES, SORT_OPTIONS } from "@/constants/options";
 import { theme } from "@/constants/theme";
-import { MEAL_TYPE_OPTIONS, type MealType, type RecipeQuery } from "@/types/recipe";
+import { useDebounce } from "./hooks/useDebounce"
+import type { MealType, RecipeQuery, SortOption } from "@/types/recipe";
 import { ListFooter } from "./components/ListFooter";
 import { RecipeCard } from "./components/RecipeCard";
 import { RecipeSkeleton } from "./components/RecipeSkeleton";
-import { useDebounce } from "./hooks/useDebounce";
 import { useRecipes } from "./hooks/useRecipes";
 
 const MIN_CARD_WIDTH = 180; // bề rộng tối thiểu của một thẻ
@@ -30,15 +31,16 @@ export function RecipeListScreen() {
   }
 
   const [mealType, setMealType] = useState<MealType>("all");
+  const [sort, setSort] = useState<SortOption>("default");
   // Ô tìm kiếm đã trống thì bỏ từ khóa cũ ngay, không chờ debounce
   const activeTerm = keyword.trim() ? searchTerm : "";
 
   // Đang tìm kiếm thì ưu tiên từ khóa (tìm trên mọi bữa), không thì lọc theo bữa
   const query = useMemo<RecipeQuery>(() => {
-    if (activeTerm) return { kind: "search", keyword: activeTerm, sort: "default" };
-    if (mealType !== "all") return { kind: "mealType", mealType, sort: "default" };
-    return { kind: "all", sort: "default" };
-  }, [activeTerm, mealType]);
+    if (activeTerm) return { kind: "search", keyword: activeTerm, sort };
+    if (mealType !== "all") return { kind: "mealType", mealType, sort };
+    return { kind: "all", sort };
+  }, [activeTerm, mealType, sort]);
 
   // Bấm chip: xóa từ khóa rồi lọc theo bữa đã chọn
   function selectMealType(value: MealType) {
@@ -112,10 +114,16 @@ export function RecipeListScreen() {
         <View style={styles.header}>
           <SearchBar value={keyword} onChangeText={setKeyword} placeholder="Tìm món ăn..." />
           <ChipGroup
-            options={MEAL_TYPE_OPTIONS}
+            options={MEAL_TYPES}
             selected={activeTerm ? "all" : mealType}
             onSelect={selectMealType}
           />
+          <View style={styles.sortRow}>
+            <Text style={styles.muted}>Sắp xếp</Text>
+            <View style={styles.sortChips}>
+              <ChipGroup options={SORT_OPTIONS} selected={sort} onSelect={setSort} />
+            </View>
+          </View>
           <Text style={styles.muted}>
             {isTooShort
               ? "Nhập ít nhất 2 ký tự để tìm"
@@ -165,5 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   header: { gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  sortRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+  sortChips: { flex: 1 },
   muted: { color: theme.colors.muted },
 });

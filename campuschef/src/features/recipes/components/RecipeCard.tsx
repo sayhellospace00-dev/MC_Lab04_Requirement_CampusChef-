@@ -1,13 +1,8 @@
 import { Image, StyleSheet, Text, View } from "react-native";
+import { DIFFICULTY_LABEL } from "@/constants/options";
 import { theme } from "@/constants/theme";
 import type { RecipeSummary } from "@/types/recipe";
 import { formatTime, getTotalTime, isQuickRecipe } from "@/utils/formatTime";
-
-const DIFFICULTY_LABEL: Record<RecipeSummary["difficulty"], string> = {
-  Easy: "Dễ",
-  Medium: "Vừa",
-  Hard: "Khó",
-};
 
 type RecipeCardProps = {
   recipe: RecipeSummary;
