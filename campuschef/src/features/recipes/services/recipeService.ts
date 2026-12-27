@@ -1,5 +1,6 @@
 import { SORT_PARAMS } from "@/constants/options";
 import { getJson } from "@/lib/http";
+import { withRetry } from "@/lib/retry";
 import {
   isRecipeSummary,
   type RecipeListResponse,
@@ -33,10 +34,9 @@ function pathFor(query: RecipeQuery): string {
 
 export const recipeService = {
   async list(query: RecipeQuery, skip: number, signal?: AbortSignal): Promise<RecipePage> {
-    const data = await getJson<RecipeListResponse>(
-      `${pathFor(query)}limit=${PAGE_SIZE}&skip=${skip}&select=${LIST_FIELDS}${SORT_PARAMS[query.sort]}`,
-      signal,
-    );
+    const url = `${pathFor(query)}limit=${PAGE_SIZE}&skip=${skip}&select=${LIST_FIELDS}${SORT_PARAMS[query.sort]}`;
+    // GET an toàn để gọi lại nhiều lần -> bọc bằng withRetry
+    const data = await withRetry(() => getJson<RecipeListResponse>(url, signal));
     if (!Array.isArray(data.recipes)) {
       throw new Error("Dữ liệu công thức không đúng định dạng.");
     }
@@ -45,7 +45,7 @@ export const recipeService = {
 
   // GET /recipes/{id}
   async get(id: number, signal?: AbortSignal): Promise<Recipe> {
-    const data = await getJson<unknown>(`/recipes/${id}`, signal);
+    const data = await withRetry(() => getJson<unknown>(`/recipes/${id}`, signal));
     if (!isRecipe(data)) {
       throw new Error("Dữ liệu công thức không đúng định dạng.");
     }
