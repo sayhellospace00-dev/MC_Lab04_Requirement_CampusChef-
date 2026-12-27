@@ -1,5 +1,5 @@
 import { SORT_PARAMS } from "@/constants/options";
-import { getJson } from "@/lib/http";
+import { getJson, postJson } from "@/lib/http";
 import { withRetry } from "@/lib/retry";
 import {
   isRecipeSummary,
@@ -8,12 +8,15 @@ import {
   type RecipeQuery,
   isRecipe,
   type Recipe,
+  type NewRecipeInput,
 } from "@/types/recipe";
 
 export const PAGE_SIZE = 10;
 
 const LIST_FIELDS =
   "id,name,image,cuisine,difficulty,prepTimeMinutes,cookTimeMinutes,caloriesPerServing,rating";
+
+export type CreatedRecipe = { id: number; name: string; status: number };
 
 export type RecipePage = {
   items: RecipeSummary[];
@@ -50,5 +53,14 @@ export const recipeService = {
       throw new Error("Dữ liệu công thức không đúng định dạng.");
     }
     return data;
+  },
+
+  // POST không bọc withRetry: gửi lại có thể tạo trùng món
+  async create(input: NewRecipeInput): Promise<CreatedRecipe> {
+    const { status, data } = await postJson<{ id?: unknown; name?: unknown }>("/recipes/add", input);
+    if (typeof data.id !== "number" || typeof data.name !== "string") {
+      throw new Error("Server trả về dữ liệu không đúng định dạng.");
+    }
+    return { id: data.id, name: data.name, status };
   },
 };

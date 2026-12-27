@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AppButton } from "@/components/AppButton";
 import { ChipGroup } from "@/components/ChipGroup";
 import { EmptyState } from "@/components/EmptyState";
@@ -130,7 +130,8 @@ export function RecipeListScreen() {
               <ChipGroup options={SORT_OPTIONS} selected={sort} onSelect={setSort} />
             </View>
           </View>
-          <Text style={styles.muted}>
+          <View style={styles.countRow}>
+          <Text style={[styles.muted, styles.countText]}>
             {isTooShort
               ? "Nhập ít nhất 2 ký tự để tìm"
               : isTyping
@@ -139,6 +140,10 @@ export function RecipeListScreen() {
                   ? `Hiển thị ${items.length}/${total} công thức`
                   : " "}
           </Text>
+            <Pressable onPress={() => router.push("/new")} hitSlop={8}>
+              <Text style={styles.addButton}>+ Thêm món</Text>
+            </Pressable>
+          </View>
         </View>
       }
       ListEmptyComponent={renderEmpty()}
@@ -174,5 +179,8 @@ const styles = StyleSheet.create({
   header: { gap: theme.spacing.sm },
   sortRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   sortChips: { flex: 1 },
+  countRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+  countText: { flex: 1 },
+  addButton: { color: theme.colors.primary, fontWeight: "800" },
   muted: { color: theme.colors.muted },
 });

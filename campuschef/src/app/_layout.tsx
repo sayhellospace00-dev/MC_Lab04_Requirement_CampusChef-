@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import { theme } from "@/constants/theme";
- 
+
 export default function RootLayout() {
   return (
     <Stack
@@ -17,6 +17,7 @@ export default function RootLayout() {
         name="recipe/[id]"
         options={{ title: "Công thức", headerBackTitle: "Công thức" }}
       />
+      <Stack.Screen name="new" options={{ title: "Thêm công thức", presentation: "modal" }} />
     </Stack>
   );
 }
